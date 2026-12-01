@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forever Moments</title>
+  <style>
+    :root {
+      --bg-1: #071921;
+      --bg-2: #123642;
+      --bg-3: #2c1528;
+      --accent-1: #4fd1c5; /* Matches the turquoise shirt */
+      --accent-2: #ff758c; /* Matches the floral coral tones */
+      --accent-3: #ffd166; /* Warm golden highlight */
+      --text-main: #ffffff;
+    }
+
+    body.theme-sunset {
+      --bg-1: #1e0b18;
+      --bg-2: #4a152b;
+      --bg-3: #2a1a12;
+      --accent-1: #ff9a76;
+      --accent-2: #ff4e88;
+      --accent-3: #ffe066;
+    }
+
+    body.theme-midnight {
+      --bg-1: #050816;
+      --bg-2: #0f172a;
+      --bg-3: #1e1b4b;
+      --accent-1: #38bdf8;
+      --accent-2: #a855f7;
+      --accent-3: #f472b6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(-45deg, var(--bg-1), var(--bg-2), var(--bg-3), var(--bg-1));
+      background-size: 400% 400%;
+      animation: gradientFlow 14s ease infinite;
+      transition: background 0.8s ease;
+      user-select: none;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Ambient Glowing Orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      z-index: 0;
+      pointer-events: none;
+      animation: orbFloat 12s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 340px;
+      height: 340px;
+      background: var(--accent-1);
+      top: -80px;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 380px;
+      height: 380px;
+      background: var(--accent-2);
+      bottom: -100px;
+      right: -80px;
+      animation-delay: -5s;
+    }
+
+    @keyframes orbFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(50px, 40px) scale(1.15); }
+    }
+
+    /* Particle Canvas */
+    #particles {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Main 3D Stage */
+    .stage {
+      position: relative;
+      z-index: 2;
+      perspective: 1200px;
+      padding: 20px;
+    }
+
+    .card-wrapper {
+      position: relative;
+      width: min(86vw, 370px);
+      aspect-ratio: 9 / 15;
+      border-radius: 28px;
+      padding: 4px;
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out;
+      animation: gentleLevitate 5s ease-in-out infinite;
+      cursor: pointer;
+    }
+
+    @keyframes gentleLevitate {
+      0%, 100% { margin-top: 0px; }
+      50% { margin-top: -12px; }
+    }
+
+    /* Rotating Glowing Border */
+    .card-wrapper::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      padding: 4px;
+      background: conic-gradient(
+        from var(--angle, 0deg),
+        var(--accent-1),
+        var(--accent-2),
+        var(--accent-3),
+        var(--accent-1)
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: spinBorder 5s linear infinite;
+      pointer-events: none;
+    }
+
+    /* Soft Outer Glow */
+    .card-wrapper::after {
+      content: "";
+      position: absolute;
+      inset: -10px;
+      border-radius: 34px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      filter: blur(28px);
+      opacity: 0.45;
+      z-index: -1;
+      transition: opacity 0.4s ease;
+    }
+
+    .card-wrapper:hover::after {
+      opacity: 0.7;
+    }
+
+    @property --angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    @keyframes spinBorder {
+      to { --angle: 360deg; }
+    }
+
+    /* Inner Photo Container */
+    .photo-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #0d1117;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Ken Burns Slow Zoom Animation on the Image */
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      animation: kenBurns 16s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    @keyframes kenBurns {
+      0% { transform: scale(1) translate(0, 0); }
+      100% { transform: scale(1.09) translate(-1%, -1.5%); }
+    }
+
+    /* Dynamic Light Sheen Overlay */
+    .sheen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.28) 0%,
+        rgba(255, 255, 255, 0.05) 35%,
+        transparent 65%
+      );
+      pointer-events: none;
+      mix-blend-mode: overlay;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Animated Shimmer Sweep */
+    .shimmer {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        115deg,
+        transparent 30%,
+        rgba(255, 255, 255, 0.18) 50%,
+        transparent 70%
+      );
+      transform: translateX(-120%);
+      animation: shimmerSweep 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes shimmerSweep {
+      0%, 60% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
+    }
+
+    /* Bottom Glass Caption */
+    .caption {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: rgba(10, 15, 25, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      text-align: center;
+      transform: translateZ(35px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .caption h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #fff, var(--accent-1), var(--accent-2), #fff);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: textShine 5s linear infinite;
+    }
+
+    .caption p {
+      font-size: 0.8rem;
+      opacity: 0.85;
+      margin-top: 4px;
+      letter-spacing: 0.3px;
+    }
+
+    @keyframes textShine {
+      to { background-position: 200% center; }
+    }
+
+    /* Floating Controls Bar */
+    .controls {
+      position: relative;
+      z-index: 3;
+      margin-top: 18px;
+      display: flex;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Glow Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <!-- Animated Sparkles & Hearts Canvas -->
+  <canvas id="particles"></canvas>
+
+  <!-- Main Animated Photo Card -->
+  <main class="stage">
+    <div class="card-wrapper" id="card">
+      <div class="photo-card">
+        <!-- Make sure your photo file is named 56821.jpg in the same folder -->
+        <img src="56821.jpg" alt="Portrait" />
+        <div class="sheen" id="sheen"></div>
+        <div class="shimmer"></div>
+
+        <!-- Edit the text below to personalize -->
+        <div class="caption">
+          <h1>Forever &amp; Always</h1>
+          <p>Tap anywhere for magic ✨</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Theme & Effect Controls -->
+  <div class="controls">
+    <button class="btn" id="themeBtn">🎨 Switch Mood</button>
+    <button class="btn" id="burstBtn">💖 Sparkle Burst</button>
+  </div>
+
+  <script>
+    // --- 1. 3D Parallax Tilt Effect ---
+    const card = document.getElementById('card');
+    const sheen = document.getElementById('sheen');
+
+    function handleMove(clientX, clientY) {
+      const rect = card.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+
+      const rotateX = ((y - centerY) / centerY) * -12;
+      const rotateY = ((x - centerX) / centerX) * 12;
+
+      card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+      sheen.style.setProperty('--mx', `${(x / rect.width) * 100}%`);
+      sheen.style.setProperty('--my', `${(y / rect.height) * 100}%`);
+    }
+
+    function resetTilt() {
+      card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+    }
+
+    document.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY));
+    document.addEventListener('mouseleave', resetTilt);
+    card.addEventListener('touchmove', (e) => {
+      if (e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    card.addEventListener('touchend', resetTilt);
+
+    // --- 2. Theme Switcher ---
+    const themes = ['', 'theme-sunset', 'theme-midnight'];
+    let currentTheme = 0;
+
+    document.getElementById('themeBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.body.classList.remove(...themes.filter(Boolean));
+      currentTheme = (currentTheme + 1) % themes.length;
+      if (themes[currentTheme]) {
+        document.body.classList.add(themes[currentTheme]);
+      }
+    });
+
+    // --- 3. Floating Particles & Click-to-Burst Canvas ---
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    const particles = [];
+    const burstParticles = [];
+    const colors = ['#4fd1c5', '#ff758c', '#ffd166', '#ffffff', '#f472b6'];
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Particle {
+      constructor(isBurst = false, x = null, y = null) {
+        this.isBurst = isBurst;
+        this.x = x ?? Math.random() * width;
+        this.y = y ?? Math.random() * height;
+        this.size = isBurst ? Math.random() * 6 + 3 : Math.random() * 4 + 1.5;
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+        this.isHeart = Math.random() > 0.65;
+
+        if (isBurst) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 4.5 + 1.5;
+          this.vx = Math.cos(angle) * speed;
+          this.vy = Math.sin(angle) * speed - 1;
+          this.alpha = 1;
+          this.decay = Math.random() * 0.02 + 0.015;
+        } else {
+          this.vx = (Math.random() - 0.5) * 0.5;
+          this.vy = -(Math.random() * 0.7 + 0.3);
+          this.alpha = Math.random() * 0.6 + 0.2;
+        }
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.isBurst) {
+          this.vy += 0.05; // gentle gravity
+          this.alpha -= this.decay;
+        } else {
+          if (this.y < -10) {
+            this.y = height + 10;
+            this.x = Math.random() * width;
+          }
+        }
+      }
+
+      draw() {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.fillStyle = this.color;
+        ctx.translate(this.x, this.y);
+
+        if (this.isHeart) {
+          const s = this.size;
+          ctx.beginPath();
+          ctx.moveTo(0, s / 4);
+          ctx.bezierCurveTo(s / 2, -s / 2, s * 1.2, s / 3, 0, s * 1.2);
+          ctx.bezierCurveTo(-s * 1.2, s / 3, -s / 2, -s / 2, 0, s / 4);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, this.size / 2, 0, Math.PI * 2);
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = this.color;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    for (let i = 0; i < 45; i++) {
+      particles.push(new Particle(false));
+    }
+
+    function triggerBurst(x, y) {
+      for (let i = 0; i < 24; i++) {
+        burstParticles.push(new Particle(true, x, y));
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      triggerBurst(e.clientX, e.clientY);
+    });
+
+    document.getElementById('burstBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerBurst(width / 2, height / 2);
+    });
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (const p of particles) {
+        p.update();
+        p.draw();
+      }
+
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const bp = burstParticles[i];
+        bp.update();
+        bp.draw();
+        if (bp.alpha <= 0) burstParticles.splice(i, 1);
+      }
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
