@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Painted by Code</title>
+  <title>HD Living Portrait</title>
   <style>
     * {
       margin: 0;
@@ -13,326 +13,338 @@
     }
 
     html, body {
-      background: #05060a;
-      color: #fff;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      overflow: hidden;
-      height: 100%;
       width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #06080d;
       position: fixed;
       user-select: none;
+      font-family: 'Segoe UI', system-ui, sans-serif;
     }
 
     canvas {
       display: block;
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      touch-action: none; /* सिर्फ कैनवास पर स्क्रॉल रोका है ताकि ड्रैग स्मूथ हो */
+      width: 100%;
+      height: 100%;
+      touch-action: none;
     }
 
-    .ui-bar {
+    .controls {
       position: fixed;
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 20;
+      z-index: 10;
       display: flex;
-      gap: 8px;
-      padding: 8px 12px;
+      gap: 10px;
+      padding: 7px 12px;
       border-radius: 999px;
-      background: rgba(15, 18, 28, 0.8);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-      max-width: 95vw;
-      overflow-x: auto;
-      touch-action: manipulation;
+      background: rgba(12, 16, 24, 0.65);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
     .btn {
-      background: rgba(255, 255, 255, 0.1);
-      color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 9px 14px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f1f5f9;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 16px;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 500;
       cursor: pointer;
-      white-space: nowrap;
-      touch-action: manipulation;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
     }
 
     .btn.active {
-      background: linear-gradient(135deg, #4fd1c5, #ff758c);
-      color: #05060a;
-      font-weight: 700;
-      border-color: transparent;
-    }
-
-    .hint {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
-      font-size: 0.78rem;
-      color: rgba(255, 255, 255, 0.75);
-      background: rgba(15, 18, 28, 0.65);
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      pointer-events: none;
-      white-space: nowrap;
+      background: #ffffff;
+      color: #06080d;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
 
-  <div class="hint" id="hint">स्क्रीन पर टच करें या उंगली घुमाएं ✨</div>
-  <canvas id="canvas"></canvas>
+  <canvas id="glcanvas"></canvas>
 
-  <div class="ui-bar">
-    <button class="btn active" data-mode="particles">✨ Particles</button>
-    <button class="btn" data-mode="paint">🎨 Live Paint</button>
-    <button class="btn" data-mode="code">💻 Code Art</button>
-    <button class="btn" id="replayBtn">🔄 Replay</button>
+  <div class="controls">
+    <button class="btn active" id="silkBtn">Silk Flow</button>
+    <button class="btn" id="disperseBtn">Replay</button>
   </div>
 
   <script>
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const hint = document.getElementById('hint');
+    const canvas = document.getElementById('glcanvas');
+    const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
 
-    let width, height;
-    let mode = 'particles';
-    let particles = [];
-    let animId = null;
-    let paintIndex = 0;
+    // WebGL Shaders for crisp, soft-edged micro-particles
+    const vsSource = `
+      attribute vec2 a_pos;
+      attribute vec3 a_color;
+      attribute float a_size;
+      uniform vec2 u_res;
+      uniform float u_dpr;
+      varying vec3 v_color;
+      void main() {
+        vec2 clip = ((a_pos / u_res) * 2.0 - 1.0) * vec2(1.0, -1.0);
+        gl_Position = vec4(clip, 0.0, 1.0);
+        gl_PointSize = a_size * u_dpr;
+        v_color = a_color;
+      }
+    `;
 
-    const pointer = { x: -9999, y: -9999, radius: 95, active: false };
-    const codeChars = ['♥', '✦', '0', '1', '{', '}', '*', '•'];
+    const fsSource = `
+      precision mediump float;
+      varying vec3 v_color;
+      void main() {
+        vec2 c = gl_PointCoord - vec2(0.5);
+        float d = dot(c, c);
+        if (d > 0.25) discard;
+        float alpha = smoothstep(0.25, 0.06, d);
+        gl_FragColor = vec4(v_color, alpha);
+      }
+    `;
 
+    function compileShader(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    }
+
+    const program = gl.createProgram();
+    gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vsSource));
+    gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fsSource));
+    gl.linkProgram(program);
+    gl.useProgram(program);
+
+    const aPos = gl.getAttribLocation(program, 'a_pos');
+    const aColor = gl.getAttribLocation(program, 'a_color');
+    const aSize = gl.getAttribLocation(program, 'a_size');
+    const uRes = gl.getUniformLocation(program, 'u_res');
+    const uDpr = gl.getUniformLocation(program, 'u_dpr');
+
+    const posBuffer = gl.createBuffer();
+    const colorBuffer = gl.createBuffer();
+    const sizeBuffer = gl.createBuffer();
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+    let count = 0;
+    let pos, target, vel, colors, sizes, phases;
+    let silkMode = true;
+    let time = 0;
+
+    const pointer = { x: -9999, y: -9999, vx: 0, vy: 0, active: false };
     const img = new Image();
     img.src = '56821.jpg';
 
-    function resize() {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-      if (img.complete && img.naturalWidth > 0) {
-        initMode(mode);
+    function setupParticles(scatter = true) {
+      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+
+      // Fit photo nicely on screen
+      const maxW = Math.min(width * 0.94, 520);
+      const maxH = height * 0.82;
+      const scale = Math.min(maxW / img.width, maxH / img.height);
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+      const offsetX = (width - drawW) / 2;
+      const offsetY = (height - drawH) / 2 - 14;
+
+      // High density grid (~22,000 micro-particles)
+      const aspect = img.width / img.height;
+      const targetTotal = width < 600 ? 20000 : 28000;
+      const cols = Math.floor(Math.sqrt(targetTotal * aspect));
+      const rows = Math.floor(cols / aspect);
+
+      const off = document.createElement('canvas');
+      off.width = cols;
+      off.height = rows;
+      const octx = off.getContext('2d');
+      octx.drawImage(img, 0, 0, cols, rows);
+      const data = octx.getImageData(0, 0, cols, rows).data;
+
+      count = cols * rows;
+      pos = new Float32Array(count * 2);
+      target = new Float32Array(count * 2);
+      vel = new Float32Array(count * 2);
+      colors = new Float32Array(count * 3);
+      sizes = new Float32Array(count);
+      phases = new Float32Array(count);
+
+      const stepX = drawW / cols;
+      const stepY = drawH / rows;
+      const baseSize = Math.max(stepX, stepY) * 1.45; // Seamless HD overlap
+
+      let i = 0;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const idx = (y * cols + x) * 4;
+          const tx = offsetX + x * stepX;
+          const ty = offsetY + y * stepY;
+
+          target[i * 2] = tx;
+          target[i * 2 + 1] = ty;
+
+          if (scatter) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.random() * Math.max(width, height) * 0.45;
+            pos[i * 2] = width / 2 + Math.cos(angle) * dist;
+            pos[i * 2 + 1] = height / 2 + Math.sin(angle) * dist;
+          } else {
+            pos[i * 2] = tx;
+            pos[i * 2 + 1] = ty;
+          }
+
+          vel[i * 2] = 0;
+          vel[i * 2 + 1] = 0;
+
+          colors[i * 3] = data[idx] / 255;
+          colors[i * 3 + 1] = data[idx + 1] / 255;
+          colors[i * 3 + 2] = data[idx + 2] / 255;
+
+          sizes[i] = baseSize;
+          phases[i] = (x * 0.05) + (y * 0.05);
+          i++;
+        }
       }
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, colors, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(aColor);
+      gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, sizes, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(aSize);
+      gl.vertexAttribPointer(aSize, 1, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     }
 
-    window.addEventListener('resize', resize);
+    function animate() {
+      time += 0.025;
+      gl.clearColor(0.024, 0.031, 0.051, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
 
-    function extractPixels(gap) {
-      const offCanvas = document.createElement('canvas');
-      const offCtx = offCanvas.getContext('2d');
+      const radius = 85;
+      const rSq = radius * radius;
 
-      const maxW = Math.min(width * 0.92, 520);
-      const maxH = height * 0.78;
-      const scale = Math.min(maxW / img.width, maxH / img.height);
+      for (let i = 0; i < count; i++) {
+        const ix = i * 2;
+        const iy = ix + 1;
 
-      const drawW = Math.floor(img.width * scale);
-      const drawH = Math.floor(img.height * scale);
-      const offsetX = Math.floor((width - drawW) / 2);
-      const offsetY = Math.floor((height - drawH) / 2) - 18;
+        let px = pos[ix];
+        let py = pos[iy];
+        let tx = target[ix];
+        let ty = target[iy];
 
-      offCanvas.width = drawW;
-      offCanvas.height = drawH;
-      offCtx.drawImage(img, 0, 0, drawW, drawH);
+        // Subtle living wave so photo feels alive
+        if (silkMode) {
+          tx += Math.sin(time + phases[i]) * 0.9;
+          ty += Math.cos(time * 0.8 + phases[i]) * 0.9;
+        }
 
-      const data = offCtx.getImageData(0, 0, drawW, drawH).data;
-      const list = [];
+        // Smooth, natural fluid touch interaction
+        if (pointer.active) {
+          const dx = px - pointer.x;
+          const dy = py - pointer.y;
+          const dSq = dx * dx + dy * dy;
 
-      for (let y = 0; y < drawH; y += gap) {
-        for (let x = 0; x < drawW; x += gap) {
-          const idx = (y * drawW + x) * 4;
-          const r = data[idx];
-          const g = data[idx + 1];
-          const b = data[idx + 2];
-          const a = data[idx + 3];
+          if (dSq < rSq && dSq > 0.01) {
+            const dist = Math.sqrt(dSq);
+            const falloff = (1 - dist / radius);
+            const smoothPush = falloff * falloff;
 
-          if (a > 128) {
-            list.push({
-              tx: offsetX + x,
-              ty: offsetY + y,
-              x: Math.random() * width,
-              y: Math.random() * height,
-              vx: 0,
-              vy: 0,
-              color: `rgb(${r},${g},${b})`,
-              size: gap,
-              char: codeChars[Math.floor(Math.random() * codeChars.length)]
-            });
+            // Gentle push + follow finger momentum like silk/water
+            vel[ix] += (dx / dist) * smoothPush * 2.2 + pointer.vx * smoothPush * 0.18;
+            vel[iy] += (dy / dist) * smoothPush * 2.2 + pointer.vy * smoothPush * 0.18;
           }
         }
+
+        // Spring back smoothly
+        vel[ix] += (tx - px) * 0.065;
+        vel[iy] += (ty - py) * 0.065;
+
+        vel[ix] *= 0.84;
+        vel[iy] *= 0.84;
+
+        pos[ix] = px + vel[ix];
+        pos[iy] = py + vel[iy];
       }
-      return list;
+
+      pointer.vx *= 0.7;
+      pointer.vy *= 0.7;
+
+      gl.uniform2f(uRes, width, height);
+      gl.uniform1f(uDpr, dpr);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+      gl.drawArrays(gl.POINTS, 0, count);
+
+      requestAnimationFrame(animate);
     }
 
-    function applyBurst(cx, cy, strength = 18) {
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        const dx = p.x - cx;
-        const dy = p.y - cy;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < pointer.radius * 1.4 && dist > 0) {
-          const force = (1 - dist / (pointer.radius * 1.4)) * strength;
-          p.vx += (dx / dist) * force;
-          p.vy += (dy / dist) * force;
-        }
-      }
-    }
-
-    function initMode(selectedMode) {
-      if (animId) cancelAnimationFrame(animId);
-      mode = selectedMode;
-      ctx.clearRect(0, 0, width, height);
-
-      if (mode === 'particles') {
-        hint.textContent = 'स्क्रीन पर टच करें या उंगली घुमाएं ✨';
-        const gap = width < 500 ? 4 : 5;
-        particles = extractPixels(gap);
-        animateParticles();
-      } else if (mode === 'paint') {
-        hint.textContent = 'कोड से लाइव पेंटिंग बन रही है 🎨';
-        const gap = width < 500 ? 4 : 5;
-        particles = extractPixels(gap);
-        for (let i = particles.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [particles[i], particles[j]] = [particles[j], particles[i]];
-        }
-        paintIndex = 0;
-        animatePaint();
-      } else if (mode === 'code') {
-        hint.textContent = 'कोड आर्ट पर भी टच करके देखें 💻';
-        const gap = width < 500 ? 7 : 8;
-        particles = extractPixels(gap);
-        animateCodeArt();
-      }
-    }
-
-    function updatePhysics(p) {
-      if (pointer.active) {
-        const dx = pointer.x - p.x;
-        const dy = pointer.y - p.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < pointer.radius && dist > 0) {
-          const force = (pointer.radius - dist) / pointer.radius;
-          p.vx -= (dx / dist) * force * 10;
-          p.vy -= (dy / dist) * force * 10;
-        }
-      }
-
-      p.vx += (p.tx - p.x) * 0.08;
-      p.vy += (p.ty - p.y) * 0.08;
-      p.vx *= 0.82;
-      p.vy *= 0.82;
-
-      p.x += p.vx;
-      p.y += p.vy;
-    }
-
-    function animateParticles() {
-      ctx.fillStyle = 'rgba(5, 6, 10, 0.28)';
-      ctx.fillRect(0, 0, width, height);
-
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        updatePhysics(p);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.x, p.y, p.size - 0.5, p.size - 0.5);
-      }
-
-      animId = requestAnimationFrame(animateParticles);
-    }
-
-    function animatePaint() {
-      const batch = Math.max(40, Math.floor(particles.length / 120));
-      for (let i = 0; i < batch && paintIndex < particles.length; i++) {
-        const p = particles[paintIndex++];
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.tx, p.ty, p.size * 0.85, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (paintIndex < particles.length) {
-        animId = requestAnimationFrame(animatePaint);
-      } else {
-        hint.textContent = 'पेंटिंग तैयार! दोबारा देखने के लिए Replay दबाएं 🎨';
-      }
-    }
-
-    function animateCodeArt() {
-      ctx.fillStyle = '#05060a';
-      ctx.fillRect(0, 0, width, height);
-      ctx.font = `bold ${particles[0]?.size || 8}px monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        updatePhysics(p);
-
-        if (Math.random() < 0.02) {
-          p.char = codeChars[Math.floor(Math.random() * codeChars.length)];
-        }
-
-        ctx.fillStyle = p.color;
-        ctx.fillText(p.char, p.x, p.y);
-      }
-
-      animId = requestAnimationFrame(animateCodeArt);
-    }
-
-    // Unified Pointer Events (Mobile Touch + Desktop Mouse दोनों के लिए)
+    // Smooth Pointer Events
     canvas.addEventListener('pointerdown', (e) => {
       canvas.setPointerCapture(e.pointerId);
       pointer.x = e.clientX;
       pointer.y = e.clientY;
+      pointer.vx = 0;
+      pointer.vy = 0;
       pointer.active = true;
-      if (mode === 'particles' || mode === 'code') {
-        applyBurst(e.clientX, e.clientY, 22); // हल्के टच पर भी तुरंत बिखरेगा
-      }
     });
 
     canvas.addEventListener('pointermove', (e) => {
       if (pointer.active || e.pointerType === 'mouse') {
+        pointer.vx = e.clientX - pointer.x;
+        pointer.vy = e.clientY - pointer.y;
         pointer.x = e.clientX;
         pointer.y = e.clientY;
         pointer.active = true;
       }
     });
 
-    function endPointer() {
-      pointer.active = false;
-    }
+    const release = () => { pointer.active = false; };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+    canvas.addEventListener('pointerleave', release);
 
-    canvas.addEventListener('pointerup', endPointer);
-    canvas.addEventListener('pointercancel', endPointer);
-    canvas.addEventListener('pointerleave', endPointer);
-
-    // UI Buttons
-    document.querySelectorAll('.btn[data-mode]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        document.querySelectorAll('.btn[data-mode]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        initMode(btn.dataset.mode);
-      });
+    // Controls
+    const silkBtn = document.getElementById('silkBtn');
+    silkBtn.addEventListener('click', () => {
+      silkMode = !silkMode;
+      silkBtn.classList.toggle('active', silkMode);
     });
 
-    document.getElementById('replayBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      initMode(mode);
+    document.getElementById('disperseBtn').addEventListener('click', () => {
+      setupParticles(true);
+    });
+
+    window.addEventListener('resize', () => {
+      if (img.complete) setupParticles(false);
     });
 
     img.onload = () => {
-      resize();
+      setupParticles(true);
+      animate();
     };
   </script>
 </body>
