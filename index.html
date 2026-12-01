@@ -9,21 +9,18 @@
       margin: 0;
       padding: 0;
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       background: #05060a;
       color: #fff;
       font-family: 'Segoe UI', system-ui, sans-serif;
       overflow: hidden;
-      height: 100vh;
-      width: 100vw;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      height: 100%;
+      width: 100%;
+      position: fixed;
       user-select: none;
-      touch-action: none;
     }
 
     canvas {
@@ -31,38 +28,40 @@
       position: fixed;
       inset: 0;
       z-index: 1;
+      touch-action: none; /* सिर्फ कैनवास पर स्क्रॉल रोका है ताकि ड्रैग स्मूथ हो */
     }
 
     .ui-bar {
       position: fixed;
-      bottom: 22px;
+      bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 10;
+      z-index: 20;
       display: flex;
       gap: 8px;
       padding: 8px 12px;
       border-radius: 999px;
-      background: rgba(15, 18, 28, 0.7);
+      background: rgba(15, 18, 28, 0.8);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-      max-width: 94vw;
+      max-width: 95vw;
       overflow-x: auto;
+      touch-action: manipulation;
     }
 
     .btn {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.1);
       color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 8px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 9px 14px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.25s ease;
+      touch-action: manipulation;
     }
 
     .btn.active {
@@ -72,23 +71,18 @@
       border-color: transparent;
     }
 
-    .btn:active {
-      transform: scale(0.95);
-    }
-
     .hint {
       position: fixed;
       top: 16px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 10;
+      z-index: 20;
       font-size: 0.78rem;
-      letter-spacing: 0.5px;
-      color: rgba(255, 255, 255, 0.65);
-      background: rgba(15, 18, 28, 0.55);
+      color: rgba(255, 255, 255, 0.75);
+      background: rgba(15, 18, 28, 0.65);
       padding: 6px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       pointer-events: none;
       white-space: nowrap;
     }
@@ -96,7 +90,7 @@
 </head>
 <body>
 
-  <div class="hint" id="hint">Touch or drag anywhere to interact ✨</div>
+  <div class="hint" id="hint">स्क्रीन पर टच करें या उंगली घुमाएं ✨</div>
   <canvas id="canvas"></canvas>
 
   <div class="ui-bar">
@@ -117,10 +111,9 @@
     let animId = null;
     let paintIndex = 0;
 
-    const pointer = { x: -9999, y: -9999, radius: 75, active: false };
+    const pointer = { x: -9999, y: -9999, radius: 95, active: false };
     const codeChars = ['♥', '✦', '0', '1', '{', '}', '*', '•'];
 
-    // Offscreen image loader (Screen par koi <img> tag nahi hai)
     const img = new Image();
     img.src = '56821.jpg';
 
@@ -138,15 +131,14 @@
       const offCanvas = document.createElement('canvas');
       const offCtx = offCanvas.getContext('2d');
 
-      // Screen ke hisaab se photo ka best size calculate karo
       const maxW = Math.min(width * 0.92, 520);
-      const maxH = height * 0.80;
+      const maxH = height * 0.78;
       const scale = Math.min(maxW / img.width, maxH / img.height);
 
       const drawW = Math.floor(img.width * scale);
       const drawH = Math.floor(img.height * scale);
       const offsetX = Math.floor((width - drawW) / 2);
-      const offsetY = Math.floor((height - drawH) / 2) - 15;
+      const offsetY = Math.floor((height - drawH) / 2) - 18;
 
       offCanvas.width = drawW;
       offCanvas.height = drawH;
@@ -181,21 +173,34 @@
       return list;
     }
 
+    function applyBurst(cx, cy, strength = 18) {
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const dx = p.x - cx;
+        const dy = p.y - cy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < pointer.radius * 1.4 && dist > 0) {
+          const force = (1 - dist / (pointer.radius * 1.4)) * strength;
+          p.vx += (dx / dist) * force;
+          p.vy += (dy / dist) * force;
+        }
+      }
+    }
+
     function initMode(selectedMode) {
       if (animId) cancelAnimationFrame(animId);
       mode = selectedMode;
       ctx.clearRect(0, 0, width, height);
 
       if (mode === 'particles') {
-        hint.textContent = 'Touch or drag to scatter & reform ✨';
+        hint.textContent = 'स्क्रीन पर टच करें या उंगली घुमाएं ✨';
         const gap = width < 500 ? 4 : 5;
         particles = extractPixels(gap);
         animateParticles();
       } else if (mode === 'paint') {
-        hint.textContent = 'Painting portrait live with code 🎨';
+        hint.textContent = 'कोड से लाइव पेंटिंग बन रही है 🎨';
         const gap = width < 500 ? 4 : 5;
         particles = extractPixels(gap);
-        // Shuffle taaki painting random brush strokes jaisi lage
         for (let i = particles.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [particles[i], particles[j]] = [particles[j], particles[i]];
@@ -203,43 +208,41 @@
         paintIndex = 0;
         animatePaint();
       } else if (mode === 'code') {
-        hint.textContent = 'Portrait made of live glowing code 💻';
+        hint.textContent = 'कोड आर्ट पर भी टच करके देखें 💻';
         const gap = width < 500 ? 7 : 8;
         particles = extractPixels(gap);
         animateCodeArt();
       }
     }
 
-    // Mode 1: Interactive Particle Assembly
+    function updatePhysics(p) {
+      if (pointer.active) {
+        const dx = pointer.x - p.x;
+        const dy = pointer.y - p.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < pointer.radius && dist > 0) {
+          const force = (pointer.radius - dist) / pointer.radius;
+          p.vx -= (dx / dist) * force * 10;
+          p.vy -= (dy / dist) * force * 10;
+        }
+      }
+
+      p.vx += (p.tx - p.x) * 0.08;
+      p.vy += (p.ty - p.y) * 0.08;
+      p.vx *= 0.82;
+      p.vy *= 0.82;
+
+      p.x += p.vx;
+      p.y += p.vy;
+    }
+
     function animateParticles() {
       ctx.fillStyle = 'rgba(5, 6, 10, 0.28)';
       ctx.fillRect(0, 0, width, height);
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-
-        // Mouse/Touch repulsion
-        if (pointer.active) {
-          const dx = pointer.x - p.x;
-          const dy = pointer.y - p.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < pointer.radius) {
-            const force = (pointer.radius - dist) / pointer.radius;
-            const angle = Math.atan2(dy, dx);
-            p.vx -= Math.cos(angle) * force * 6;
-            p.vy -= Math.sin(angle) * force * 6;
-          }
-        }
-
-        // Spring back to target position
-        p.vx += (p.tx - p.x) * 0.08;
-        p.vy += (p.ty - p.y) * 0.08;
-        p.vx *= 0.82;
-        p.vy *= 0.82;
-
-        p.x += p.vx;
-        p.y += p.vy;
-
+        updatePhysics(p);
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x, p.y, p.size - 0.5, p.size - 0.5);
       }
@@ -247,7 +250,6 @@
       animId = requestAnimationFrame(animateParticles);
     }
 
-    // Mode 2: Live Brush Painting
     function animatePaint() {
       const batch = Math.max(40, Math.floor(particles.length / 120));
       for (let i = 0; i < batch && paintIndex < particles.length; i++) {
@@ -261,11 +263,10 @@
       if (paintIndex < particles.length) {
         animId = requestAnimationFrame(animatePaint);
       } else {
-        hint.textContent = 'Portrait complete! Tap Replay to watch again 🎨';
+        hint.textContent = 'पेंटिंग तैयार! दोबारा देखने के लिए Replay दबाएं 🎨';
       }
     }
 
-    // Mode 3: Animated Code / Heart Matrix
     function animateCodeArt() {
       ctx.fillStyle = '#05060a';
       ctx.fillRect(0, 0, width, height);
@@ -275,11 +276,8 @@
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        // Smooth fly-in
-        p.x += (p.tx - p.x) * 0.12;
-        p.y += (p.ty - p.y) * 0.12;
+        updatePhysics(p);
 
-        // Kabhi-kabhi character shimmer karega
         if (Math.random() < 0.02) {
           p.char = codeChars[Math.floor(Math.random() * codeChars.length)];
         }
@@ -291,27 +289,51 @@
       animId = requestAnimationFrame(animateCodeArt);
     }
 
-    // Mouse & Touch Events
-    function updatePointer(x, y) {
-      pointer.x = x;
-      pointer.y = y;
+    // Unified Pointer Events (Mobile Touch + Desktop Mouse दोनों के लिए)
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
       pointer.active = true;
+      if (mode === 'particles' || mode === 'code') {
+        applyBurst(e.clientX, e.clientY, 22); // हल्के टच पर भी तुरंत बिखरेगा
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (pointer.active || e.pointerType === 'mouse') {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      }
+    });
+
+    function endPointer() {
+      pointer.active = false;
     }
 
-    window.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
-    window.addEventListener('mouseleave', () => (pointer.active = false));
-
-    window.addEventListener('touchstart', (e) => {
-      if (e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-
-    window.addEventListener('touchmove', (e) => {
-      if (e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-
-    window.addEventListener('touchend', () => (pointer.active = false));
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('pointerleave', endPointer);
 
     // UI Buttons
     document.querySelectorAll('.btn[data-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelector
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.btn[data-mode]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        initMode(btn.dataset.mode);
+      });
+    });
+
+    document.getElementById('replayBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      initMode(mode);
+    });
+
+    img.onload = () => {
+      resize();
+    };
+  </script>
+</body>
+</html>
