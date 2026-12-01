@@ -1,10 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HD Living Portrait</title>
+  <title>For My Love ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-dark: #13070e;
+      --bg-card: rgba(255, 255, 255, 0.06);
+      --pink: #ff5e94;
+      --rose: #ff9ebb;
+      --gold: #ffd166;
+      --text: #fff5f8;
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -12,340 +24,878 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
-      width: 100%;
-      height: 100%;
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #2d0e20 0%, #13070e 60%, #090307 100%);
+      color: var(--text);
+      font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body.locked {
       overflow: hidden;
-      background: #06080d;
-      position: fixed;
-      user-select: none;
-      font-family: 'Segoe UI', system-ui, sans-serif;
+      height: 100vh;
     }
 
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
+    /* Floating Background Hearts */
+    .bg-hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
     }
 
-    .controls {
+    .bg-heart {
+      position: absolute;
+      bottom: -30px;
+      color: var(--pink);
+      opacity: 0.25;
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) rotate(0deg) scale(0.8); opacity: 0; }
+      20% { opacity: 0.35; }
+      80% { opacity: 0.25; }
+      100% { transform: translateY(-110vh) rotate(360deg) scale(1.2); opacity: 0; }
+    }
+
+    /* 1. Opening Envelope Screen */
+    .intro-screen {
       position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #330f24 0%, #11050c 100%);
       display: flex;
-      gap: 10px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: rgba(12, 16, 24, 0.65);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.8s ease, transform 0.8s ease;
     }
 
-    .btn {
-      background: rgba(255, 255, 255, 0.08);
-      color: #f1f5f9;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 500;
+    .intro-screen.hide {
+      opacity: 0;
+      transform: scale(1.08);
+      pointer-events: none;
+    }
+
+    .envelope-box {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 94, 148, 0.28), rgba(255, 94, 148, 0.04));
+      border: 1.5px solid rgba(255, 158, 187, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      box-shadow: 0 0 40px rgba(255, 94, 148, 0.35);
+      animation: heartbeat 1.6s ease-in-out infinite;
       cursor: pointer;
-      transition: background 0.2s ease, transform 0.15s ease;
+      margin-bottom: 28px;
     }
 
-    .btn:active {
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      15% { transform: scale(1.12); }
+      30% { transform: scale(1); }
+      45% { transform: scale(1.08); }
+      60% { transform: scale(1); }
+    }
+
+    .intro-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.6rem;
+      color: var(--rose);
+      margin-bottom: 8px;
+    }
+
+    .intro-sub {
+      font-size: 0.95rem;
+      color: rgba(255, 245, 248, 0.8);
+      margin-bottom: 28px;
+      line-height: 1.6;
+    }
+
+    .open-btn {
+      background: linear-gradient(135deg, #ff5e94, #ff85a2);
+      color: #fff;
+      border: none;
+      padding: 14px 34px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      box-shadow: 0 10px 25px rgba(255, 94, 148, 0.45);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .open-btn:active {
       transform: scale(0.95);
     }
 
-    .btn.active {
-      background: #ffffff;
-      color: #06080d;
+    /* Main Content Container */
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 28px 18px 80px;
+    }
+
+    section {
+      margin-bottom: 48px;
+    }
+
+    .sec-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      color: var(--gold);
+      background: rgba(255, 209, 102, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .sec-heading {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.3rem;
+      color: var(--rose);
+      margin-bottom: 6px;
+      line-height: 1.2;
+    }
+
+    .sec-desc {
+      font-size: 0.88rem;
+      color: rgba(255, 245, 248, 0.75);
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    /* 2. Hero Glowing Photo Frame */
+    .hero {
+      text-align: center;
+      padding-top: 10px;
+    }
+
+    .hero-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 28px;
+      padding: 4px;
+      background: linear-gradient(135deg, var(--pink), var(--gold), var(--rose));
+      box-shadow: 0 18px 45px rgba(255, 94, 148, 0.3);
+      margin: 18px 0;
+    }
+
+    .hero-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 24px;
+      overflow: hidden;
+      position: relative;
+      background: #1a0a14;
+    }
+
+    .hero-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      animation: slowZoom 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes slowZoom {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .hero-badge {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      background: rgba(19, 7, 14, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 12px 14px;
+      border-radius: 16px;
+    }
+
+    .typewriter {
+      font-size: 0.95rem;
       font-weight: 600;
+      color: #fff;
+      min-height: 24px;
+    }
+
+    /* 3. Scratch Card Section */
+    .scratch-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 4.5;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 158, 187, 0.35);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45);
+      background: #1b0a14;
+    }
+
+    .scratch-bg {
+      position: absolute;
+      inset: 0;
+    }
+
+    .scratch-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      filter: contrast(1.06) saturate(1.15);
+    }
+
+    .scratch-secret {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 28px 16px 16px;
+      background: linear-gradient(to top, rgba(19, 7, 14, 0.92), transparent);
+      text-align: center;
+    }
+
+    .scratch-secret h3 {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.9rem;
+      color: var(--gold);
+    }
+
+    .scratch-secret p {
+      font-size: 0.85rem;
+      color: #fff;
+    }
+
+    #scratchCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+      transition: opacity 0.6s ease;
+    }
+
+    /* 4. 3D Flip Love Cards (Different Photo Styles) */
+    .cards-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .flip-card {
+      perspective: 1000px;
+      width: 100%;
+      height: 230px;
+      cursor: pointer;
+    }
+
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card.flipped .flip-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-front, .flip-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .flip-front {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 12px;
+      gap: 14px;
+    }
+
+    .polaroid-thumb {
+      width: 44%;
+      height: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 3px solid #fff;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+    }
+
+    .polaroid-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+
+    .filter-dreamy img { filter: brightness(1.08) contrast(1.05) saturate(1.25); }
+    .filter-vintage img { filter: sepia(0.35) contrast(1.1) brightness(0.95); }
+    .filter-rose img { filter: hue-rotate(-12deg) saturate(1.3) brightness(1.04); }
+
+    .front-info {
+      text-align: left;
+      padding-right: 6px;
+    }
+
+    .front-info h4 {
+      font-size: 1.1rem;
+      color: var(--rose);
+      margin-bottom: 6px;
+    }
+
+    .front-info p {
+      font-size: 0.8rem;
+      color: rgba(255, 245, 248, 0.72);
+      line-height: 1.5;
+    }
+
+    .tap-pill {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 0.72rem;
+      color: var(--gold);
+      background: rgba(255, 209, 102, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .flip-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(135deg, #3b1029, #1f0816);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      border: 1.5px solid rgba(255, 94, 148, 0.45);
+    }
+
+    .flip-back .quote-icon {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+    }
+
+    .flip-back p {
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: #fff;
+    }
+
+    /* 5. Cute Proposal Box */
+    .proposal-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 94, 148, 0.35);
+      border-radius: 28px;
+      padding: 28px 18px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mini-heart-avatar {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(135deg, var(--pink), var(--gold));
+      box-shadow: 0 0 25px rgba(255, 94, 148, 0.5);
+    }
+
+    .mini-heart-avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+
+    .proposal-q {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .btn-arena {
+      position: relative;
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .yes-btn {
+      background: linear-gradient(135deg, #ff4d88, #ff7aa2);
+      color: #fff;
+      border: none;
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      box-shadow: 0 8px 22px rgba(255, 77, 136, 0.45);
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .no-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffd6e4;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: left 0.2s ease, top 0.2s ease;
+    }
+
+    /* Final Celebration Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(10, 3, 8, 0.88);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .modal.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: linear-gradient(160deg, #330d22, #170610);
+      border: 1.5px solid rgba(255, 158, 187, 0.45);
+      border-radius: 28px;
+      padding: 26px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(255, 94, 148, 0.35);
+      transform: scale(0.9);
+      transition: transform 0.4s ease;
+    }
+
+    .modal.show .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-photo {
+      width: 140px;
+      height: 140px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(135deg, var(--gold), var(--pink));
+    }
+
+    .modal-photo img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+
+    .modal-card h2 {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.3rem;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .modal-card p {
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: rgba(255, 245, 248, 0.9);
+      margin-bottom: 20px;
+    }
+
+    .close-modal {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 10px 24px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* Burst Hearts */
+    .burst-heart {
+      position: fixed;
+      pointer-events: none;
+      z-index: 300;
+      font-size: 1.4rem;
+      animation: burstAnim 1.2s ease-out forwards;
+    }
+
+    @keyframes burstAnim {
+      0% { transform: translate(0, 0) scale(0.6); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.4); opacity: 0; }
     }
   </style>
 </head>
-<body>
+<body class="locked">
 
-  <canvas id="glcanvas"></canvas>
+  <!-- Background Floating Hearts -->
+  <div class="bg-hearts" id="bgHearts"></div>
 
-  <div class="controls">
-    <button class="btn active" id="silkBtn">Silk Flow</button>
-    <button class="btn" id="disperseBtn">Replay</button>
+  <!-- 1. Opening Surprise Envelope -->
+  <div class="intro-screen" id="introScreen">
+    <div class="envelope-box" id="openEnvelope">💌</div>
+    <h1 class="intro-title">For My Wifey ❤️</h1>
+    <p class="intro-sub">तुम्हारे लिए एक छोटा सा प्यारा सरप्राइज़ बनाया है...<br>खोलकर देखो ना!</p>
+    <button class="open-btn" id="openBtn">Open Surprise ✨</button>
+  </div>
+
+  <!-- Main Mobile Experience -->
+  <main class="container">
+
+    <!-- 2. Hero Section -->
+    <section class="hero">
+      <span class="sec-tag">My Favorite Person</span>
+      <h2 class="sec-heading">I Love You, Meri Jaan</h2>
+      <div class="hero-frame">
+        <div class="hero-inner">
+          <img src="56821.jpg" alt="Us" />
+          <div class="hero-badge">
+            <div class="typewriter" id="typewriter"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Scratch Card Surprise -->
+    <section style="text-align: center;">
+      <span class="sec-tag">Secret Surprise</span>
+      <h2 class="sec-heading">Scratch Here ✨</h2>
+      <p class="sec-desc">नीचे वाले कार्ड पर अपनी उंगली से स्क्रैच करो...</p>
+
+      <div class="scratch-wrap" id="scratchWrap">
+        <div class="scratch-bg">
+          <img src="56821.jpg" alt="Memory" />
+          <div class="scratch-secret">
+            <h3>Always &amp; Forever</h3>
+            <p>मेरी दुनिया की सबसे खूबसूरत मुस्कान ❤️</p>
+          </div>
+        </div>
+        <canvas id="scratchCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- 4. 3D Flip Polaroid Love Notes -->
+    <section style="text-align: center;">
+      <span class="sec-tag">Little Love Notes</span>
+      <h2 class="sec-heading">Why I Love You</h2>
+      <p class="sec-desc">हर कार्ड पर टैप करो, पीछे तुम्हारे लिए कुछ लिखा है 💌</p>
+
+      <div class="cards-grid">
+        <!-- Card 1 -->
+        <div class="flip-card" onclick="this.classList.toggle('flipped')">
+          <div class="flip-inner">
+            <div class="flip-front">
+              <div class="polaroid-thumb filter-dreamy">
+                <img src="56821.jpg" alt="Smile" />
+              </div>
+              <div class="front-info">
+                <h4>1. तुम्हारी मुस्कान ✨</h4>
+                <p>दुनिया की सबसे प्यारी चीज़ जो मेरा पूरा दिन बना देती है।</p>
+                <span class="tap-pill">Tap to read 👆</span>
+              </div>
+            </div>
+            <div class="flip-back">
+              <div class="quote-icon">💖</div>
+              <p>"चाहे दिन कितना भी थका देने वाला क्यों न हो, तुम्हारी एक प्यारी सी मुस्कान देखकर मेरी सारी थकान गायब हो जाती है।"</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="flip-card" onclick="this.classList.toggle('flipped')">
+          <div class="flip-inner">
+            <div class="flip-front">
+              <div class="polaroid-thumb filter-vintage">
+                <img src="56821.jpg" alt="Together" />
+              </div>
+              <div class="front-info">
+                <h4>2. हमारा साथ 💑</h4>
+                <p>मेरी हर छोटी-बड़ी खुशी की वजह सिर्फ तुम हो।</p>
+                <span class="tap-pill">Tap to read 👆</span>
+              </div>
+            </div>
+            <div class="flip-back">
+              <div class="quote-icon">🌹</div>
+              <p>"तुम्हारे आने से मेरी ज़िंदगी सच में पूरी हो गई है। Thank you हमेशा मेरा साथ देने और मुझसे इतना प्यार करने के लिए!"</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="flip-card" onclick="this.classList.toggle('flipped')">
+          <div class="flip-inner">
+            <div class="flip-front">
+              <div class="polaroid-thumb filter-rose">
+                <img src="56821.jpg" alt="Promise" />
+              </div>
+              <div class="front-info">
+                <h4>3. मेरा वादा 💍</h4>
+                <p>आज, कल और आने वाले हर पल के लिए।</p>
+                <span class="tap-pill">Tap to read 👆</span>
+              </div>
+            </div>
+            <div class="flip-back">
+              <div class="quote-icon">❤️</div>
+              <p>"हर अच्छे-बुरे वक्त में हमेशा तुम्हारा हाथ थामे रहूंगा और तुम्हें ऐसे ही हँसाता रहूंगा। I Love You Endlessly!"</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Cute Proposal Section -->
+    <section>
+      <div class="proposal-box">
+        <div class="mini-heart-avatar">
+          <img src="56821.jpg" alt="Couple" />
+        </div>
+        <span class="sec-tag">One Last Question</span>
+        <p class="proposal-q">क्या तुम ज़िंदगी भर मेरे साथ ऐसे ही मुस्कुराती रहोगी? 💍❤️</p>
+
+        <div class="btn-arena" id="btnArena">
+          <button class="yes-btn" id="yesBtn">हाँ, हमेशा! ❤️</button>
+          <button class="no-btn" id="noBtn">नहीं 😜</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Final Love Letter Modal -->
+  <div class="modal" id="loveModal">
+    <div class="modal-card">
+      <div class="modal-photo">
+        <img src="56821.jpg" alt="Forever" />
+      </div>
+      <h2>I Love You! 💖</h2>
+      <p>मुझे पता था तुम 'हाँ' ही बोलोगी! 😍<br><br>तुम मेरी बेस्ट फ्रेंड, मेरी पार्टनर और मेरी पूरी दुनिया हो। हमेशा मेरे साथ ऐसे ही रहना, मेरी जान! ❤️✨</p>
+      <button class="close-modal" id="closeModal">Aww, Close 💕</button>
+    </div>
   </div>
 
   <script>
-    const canvas = document.getElementById('glcanvas');
-    const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
-
-    // WebGL Shaders for crisp, soft-edged micro-particles
-    const vsSource = `
-      attribute vec2 a_pos;
-      attribute vec3 a_color;
-      attribute float a_size;
-      uniform vec2 u_res;
-      uniform float u_dpr;
-      varying vec3 v_color;
-      void main() {
-        vec2 clip = ((a_pos / u_res) * 2.0 - 1.0) * vec2(1.0, -1.0);
-        gl_Position = vec4(clip, 0.0, 1.0);
-        gl_PointSize = a_size * u_dpr;
-        v_color = a_color;
-      }
-    `;
-
-    const fsSource = `
-      precision mediump float;
-      varying vec3 v_color;
-      void main() {
-        vec2 c = gl_PointCoord - vec2(0.5);
-        float d = dot(c, c);
-        if (d > 0.25) discard;
-        float alpha = smoothstep(0.25, 0.06, d);
-        gl_FragColor = vec4(v_color, alpha);
-      }
-    `;
-
-    function compileShader(type, src) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      return s;
+    // 1. Background Floating Hearts
+    const bgHearts = document.getElementById('bgHearts');
+    const heartSymbols = ['❤️', '💖', '💕', '✨', '🌸'];
+    for (let i = 0; i < 18; i++) {
+      const span = document.createElement('span');
+      span.className = 'bg-heart';
+      span.textContent = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+      span.style.left = Math.random() * 100 + 'vw';
+      span.style.fontSize = (Math.random() * 14 + 12) + 'px';
+      span.style.animationDuration = (Math.random() * 7 + 8) + 's';
+      span.style.animationDelay = (Math.random() * 8) + 's';
+      bgHearts.appendChild(span);
     }
 
-    const program = gl.createProgram();
-    gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vsSource));
-    gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fsSource));
-    gl.linkProgram(program);
-    gl.useProgram(program);
-
-    const aPos = gl.getAttribLocation(program, 'a_pos');
-    const aColor = gl.getAttribLocation(program, 'a_color');
-    const aSize = gl.getAttribLocation(program, 'a_size');
-    const uRes = gl.getUniformLocation(program, 'u_res');
-    const uDpr = gl.getUniformLocation(program, 'u_dpr');
-
-    const posBuffer = gl.createBuffer();
-    const colorBuffer = gl.createBuffer();
-    const sizeBuffer = gl.createBuffer();
-
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-
-    let count = 0;
-    let pos, target, vel, colors, sizes, phases;
-    let silkMode = true;
-    let time = 0;
-
-    const pointer = { x: -9999, y: -9999, vx: 0, vy: 0, active: false };
-    const img = new Image();
-    img.src = '56821.jpg';
-
-    function setupParticles(scatter = true) {
-      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-
-      // Fit photo nicely on screen
-      const maxW = Math.min(width * 0.94, 520);
-      const maxH = height * 0.82;
-      const scale = Math.min(maxW / img.width, maxH / img.height);
-      const drawW = img.width * scale;
-      const drawH = img.height * scale;
-      const offsetX = (width - drawW) / 2;
-      const offsetY = (height - drawH) / 2 - 14;
-
-      // High density grid (~22,000 micro-particles)
-      const aspect = img.width / img.height;
-      const targetTotal = width < 600 ? 20000 : 28000;
-      const cols = Math.floor(Math.sqrt(targetTotal * aspect));
-      const rows = Math.floor(cols / aspect);
-
-      const off = document.createElement('canvas');
-      off.width = cols;
-      off.height = rows;
-      const octx = off.getContext('2d');
-      octx.drawImage(img, 0, 0, cols, rows);
-      const data = octx.getImageData(0, 0, cols, rows).data;
-
-      count = cols * rows;
-      pos = new Float32Array(count * 2);
-      target = new Float32Array(count * 2);
-      vel = new Float32Array(count * 2);
-      colors = new Float32Array(count * 3);
-      sizes = new Float32Array(count);
-      phases = new Float32Array(count);
-
-      const stepX = drawW / cols;
-      const stepY = drawH / rows;
-      const baseSize = Math.max(stepX, stepY) * 1.45; // Seamless HD overlap
-
-      let i = 0;
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const idx = (y * cols + x) * 4;
-          const tx = offsetX + x * stepX;
-          const ty = offsetY + y * stepY;
-
-          target[i * 2] = tx;
-          target[i * 2 + 1] = ty;
-
-          if (scatter) {
-            const angle = Math.random() * Math.PI * 2;
-            const dist = Math.random() * Math.max(width, height) * 0.45;
-            pos[i * 2] = width / 2 + Math.cos(angle) * dist;
-            pos[i * 2 + 1] = height / 2 + Math.sin(angle) * dist;
-          } else {
-            pos[i * 2] = tx;
-            pos[i * 2 + 1] = ty;
-          }
-
-          vel[i * 2] = 0;
-          vel[i * 2 + 1] = 0;
-
-          colors[i * 3] = data[idx] / 255;
-          colors[i * 3 + 1] = data[idx + 1] / 255;
-          colors[i * 3 + 2] = data[idx + 2] / 255;
-
-          sizes[i] = baseSize;
-          phases[i] = (x * 0.05) + (y * 0.05);
-          i++;
-        }
-      }
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, colors, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(aColor);
-      gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, sizes, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(aSize);
-      gl.vertexAttribPointer(aSize, 1, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
-      gl.enableVertexAttribArray(aPos);
-      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-    }
-
-    function animate() {
-      time += 0.025;
-      gl.clearColor(0.024, 0.031, 0.051, 1.0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-
-      const radius = 85;
-      const rSq = radius * radius;
-
+    // Helper: Heart Explosion Burst
+    function heartBurst(cx, cy, count = 20) {
       for (let i = 0; i < count; i++) {
-        const ix = i * 2;
-        const iy = ix + 1;
-
-        let px = pos[ix];
-        let py = pos[iy];
-        let tx = target[ix];
-        let ty = target[iy];
-
-        // Subtle living wave so photo feels alive
-        if (silkMode) {
-          tx += Math.sin(time + phases[i]) * 0.9;
-          ty += Math.cos(time * 0.8 + phases[i]) * 0.9;
-        }
-
-        // Smooth, natural fluid touch interaction
-        if (pointer.active) {
-          const dx = px - pointer.x;
-          const dy = py - pointer.y;
-          const dSq = dx * dx + dy * dy;
-
-          if (dSq < rSq && dSq > 0.01) {
-            const dist = Math.sqrt(dSq);
-            const falloff = (1 - dist / radius);
-            const smoothPush = falloff * falloff;
-
-            // Gentle push + follow finger momentum like silk/water
-            vel[ix] += (dx / dist) * smoothPush * 2.2 + pointer.vx * smoothPush * 0.18;
-            vel[iy] += (dy / dist) * smoothPush * 2.2 + pointer.vy * smoothPush * 0.18;
-          }
-        }
-
-        // Spring back smoothly
-        vel[ix] += (tx - px) * 0.065;
-        vel[iy] += (ty - py) * 0.065;
-
-        vel[ix] *= 0.84;
-        vel[iy] *= 0.84;
-
-        pos[ix] = px + vel[ix];
-        pos[iy] = py + vel[iy];
+        const el = document.createElement('div');
+        el.className = 'burst-heart';
+        el.textContent = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+        el.style.left = cx + 'px';
+        el.style.top = cy + 'px';
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.random() * 130 + 40;
+        el.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        el.style.setProperty('--dy', Math.sin(angle) * dist - 40 + 'px');
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1200);
       }
-
-      pointer.vx *= 0.7;
-      pointer.vy *= 0.7;
-
-      gl.uniform2f(uRes, width, height);
-      gl.uniform1f(uDpr, dpr);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
-      gl.drawArrays(gl.POINTS, 0, count);
-
-      requestAnimationFrame(animate);
     }
 
-    // Smooth Pointer Events
-    canvas.addEventListener('pointerdown', (e) => {
-      canvas.setPointerCapture(e.pointerId);
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-      pointer.vx = 0;
-      pointer.vy = 0;
-      pointer.active = true;
-    });
+    // 2. Open Surprise Envelope
+    const introScreen = document.getElementById('introScreen');
+    function openSurprise(e) {
+      heartBurst(window.innerWidth / 2, window.innerHeight / 2, 28);
+      introScreen.classList.add('hide');
+      document.body.classList.remove('locked');
+      initScratchCard();
+      startTypewriter();
+    }
+    document.getElementById('openBtn').addEventListener('click', openSurprise);
+    document.getElementById('openEnvelope').addEventListener('click', openSurprise);
 
-    canvas.addEventListener('pointermove', (e) => {
-      if (pointer.active || e.pointerType === 'mouse') {
-        pointer.vx = e.clientX - pointer.x;
-        pointer.vy = e.clientY - pointer.y;
-        pointer.x = e.clientX;
-        pointer.y = e.clientY;
-        pointer.active = true;
+    // 3. Romantic Typewriter Effect
+    const lines = [
+      "तुम मेरी ज़िंदगी की सबसे खूबसूरत कहानी हो ❤️",
+      "Every moment with you is pure magic ✨",
+      "तुम्हारे बिना सब अधूरा लगता है 💕"
+    ];
+    let lineIdx = 0, charIdx = 0, deleting = false;
+    const twEl = document.getElementById('typewriter');
+
+    function startTypewriter() {
+      const current = lines[lineIdx];
+      if (!deleting) {
+        twEl.textContent = current.slice(0, ++charIdx);
+        if (charIdx === current.length) {
+          deleting = true;
+          setTimeout(startTypewriter, 2000);
+          return;
+        }
+      } else {
+        twEl.textContent = current.slice(0, --charIdx);
+        if (charIdx === 0) {
+          deleting = false;
+          lineIdx = (lineIdx + 1) % lines.length;
+        }
       }
+      setTimeout(startTypewriter, deleting ? 35 : 65);
+    }
+
+    // 4. Mobile Touch Scratch Card
+    function initScratchCard() {
+      const canvas = document.getElementById('scratchCanvas');
+      const wrap = document.getElementById('scratchWrap');
+      const ctx = canvas.getContext('2d');
+      canvas.width = wrap.offsetWidth;
+      canvas.height = wrap.offsetHeight;
+
+      // Rose-gold gradient cover
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, '#ff759f');
+      grad.addColorStop(0.5, '#d6336c');
+      grad.addColorStop(1, '#ff9ebb');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Cute overlay text
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.font = 'bold 20px "Noto Sans Devanagari", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('✨ उंगली से स्क्रैच करो ✨', canvas.width / 2, canvas.height / 2 - 8);
+      ctx.font = '14px Poppins, sans-serif';
+      ctx.fillText('(Rub to reveal a secret)', canvas.width / 2, canvas.height / 2 + 20);
+
+      let scratching = false;
+      let revealed = false;
+
+      function scratchAt(clientX, clientY) {
+        if (revealed) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath();
+        ctx.arc(x, y, 28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function checkReveal() {
+        if (revealed) return;
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let transparent = 0;
+        for (let i = 3; i < pixels.length; i += 32) {
+          if (pixels[i] === 0) transparent++;
+        }
+        if (transparent / (pixels.length / 32) > 0.42) {
+          revealed = true;
+          canvas.style.opacity = '0';
+          setTimeout(() => (canvas.style.pointerEvents = 'none'), 600);
+          const rect = canvas.getBoundingClientRect();
+          heartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 24);
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        scratching = true;
+        scratchAt(e.clientX, e.clientY);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (scratching) scratchAt(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointerup', () => {
+        if (scratching) {
+          scratching = false;
+          checkReveal();
+        }
+      });
+    }
+
+    // 5. Runaway "No" Button & "Yes" Celebration
+    const noBtn = document.getElementById('noBtn');
+    const arena = document.getElementById('btnArena');
+
+    function moveNoBtn(e) {
+      e.preventDefault();
+      noBtn.style.position = 'absolute';
+      const maxX = arena.clientWidth - noBtn.offsetWidth - 10;
+      const maxY = arena.clientHeight - noBtn.offsetHeight - 10;
+      const rx = Math.max(10, Math.random() * maxX);
+      const ry = Math.max(10, Math.random() * maxY);
+      noBtn.style.left = rx + 'px';
+      noBtn.style.top = ry + 'px';
+    }
+
+    noBtn.addEventListener('touchstart', moveNoBtn, { passive: false });
+    noBtn.addEventListener('mouseover', moveNoBtn);
+    noBtn.addEventListener('click', moveNoBtn);
+
+    const modal = document.getElementById('loveModal');
+    document.getElementById('yesBtn').addEventListener('click', (e) => {
+      heartBurst(e.clientX, e.clientY, 35);
+      setTimeout(() => heartBurst(window.innerWidth / 2, window.innerHeight / 3, 25), 250);
+      modal.classList.add('show');
     });
 
-    const release = () => { pointer.active = false; };
-    canvas.addEventListener('pointerup', release);
-    canvas.addEventListener('pointercancel', release);
-    canvas.addEventListener('pointerleave', release);
-
-    // Controls
-    const silkBtn = document.getElementById('silkBtn');
-    silkBtn.addEventListener('click', () => {
-      silkMode = !silkMode;
-      silkBtn.classList.toggle('active', silkMode);
+    document.getElementById('closeModal').addEventListener('click', () => {
+      modal.classList.remove('show');
     });
-
-    document.getElementById('disperseBtn').addEventListener('click', () => {
-      setupParticles(true);
-    });
-
-    window.addEventListener('resize', () => {
-      if (img.complete) setupParticles(false);
-    });
-
-    img.onload = () => {
-      setupParticles(true);
-      animate();
-    };
   </script>
 </body>
 </html>
